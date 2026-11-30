@@ -103,7 +103,7 @@ try {
 
         # Retrieve user details using an API call and store the result in $correlatedAccount
         $splatGetUserParams = @{
-            Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?$correlationField=$correlationValue"
+            Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?$correlationField=$([Uri]::EscapeDataString([string] $correlationValue))"
             Headers = $headers
             Method  = 'GET'
         }
@@ -113,7 +113,7 @@ try {
         }
         catch {
             # 404 Indicates that the account is not Found!
-            if (-not $_.Exception.Response.StatusCode -eq 404) {
+            if ($_.Exception.Response.StatusCode -ne 404) {
                 throw $_
             }
         }

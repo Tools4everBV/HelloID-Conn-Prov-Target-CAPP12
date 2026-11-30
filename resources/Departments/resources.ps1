@@ -91,11 +91,13 @@ try {
         Method  = 'GET'
     }
     $existingDepartments = Invoke-RestMethod @getDepartmentsSplat | ConvertFrom-Csv -Delimiter ';'
+    $existingDepartmentsByCode = $existingDepartments | Group-Object -Property code -AsHashTable -AsString
+    if ($null -eq $existingDepartmentsByCode) { $existingDepartmentsByCode = @{} }
 
     $actionMessage = 'processing department resources'
     foreach ($resource in $resourceContext.SourceData) {
         try {
-            $existingDepartment = $existingDepartments | Where-Object { $_.code -eq $resource.ExternalId }
+            $existingDepartment = $existingDepartmentsByCode[[string] $resource.ExternalId]
             if (($existingDepartment | Measure-Object).Count -gt 1) {
                 Throw "Multiple existing departments found with code [$($resource.ExternalId)]."
             }

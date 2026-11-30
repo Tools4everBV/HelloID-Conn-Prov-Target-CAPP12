@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com), and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [2.0.2] - 30-11-2026
+
+### Fixed
+-   Fixed a syntax error in the update script
+-   Account lookups now only treat HTTP 404 as a missing account; other errors fail the action (delete no longer reports success without disabling the account)
+-   Permission imports keep relationships ending today (end date is inclusive)
+-   Manager permission import now excludes expired relationships
+-   Permission imports no longer fail on an empty export
+-   Manager permission update can revoke the last department
+
+### Changed
+-   Account codes are URL-encoded in user lookups
+-   Resource and permission display name lookups are indexed by code
+-   Permission import scripts no longer return the `Description` and `DisplayName` properties
+
 ## [2.0.1] - 28-07-2026
 
 ### Fixed

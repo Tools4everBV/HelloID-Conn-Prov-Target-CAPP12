@@ -8,7 +8,6 @@
 
 # Configure, must be the same as the values used in retrieve permissions
 $permissionReference = 'manager'
-$permissionDisplayName = 'Department manager'
 
 #region functions
 function Get-Capp12AuthorizationTokenAndCreateHeaders {
@@ -97,11 +96,18 @@ try {
     }
 
     $importedPermissionsCsv = Invoke-RestMethod @splatImportPermissionParams
-    $importedPermissions = $importedPermissionsCsv | ConvertFrom-Csv -Delimiter ';'
-    Write-Information "Queried manager permissions. Result count: $($importedPermissions.Count)"
+    $unfilteredImportedPermissions = $importedPermissionsCsv | ConvertFrom-Csv -Delimiter ';'
+    Write-Information "Queried manager permissions. Result count: $($unfilteredImportedPermissions.Count)"
+
+    $actionMessage = 'filtering manager permissions'
+    $importedPermissions = $unfilteredImportedPermissions | Where-Object {
+        # Keep when ends_on is empty, today or in the future (end date is inclusive)
+        [string]::IsNullOrEmpty($_.ends_on) -or [datetime]::Parse($_.ends_on) -ge [datetime]::Today
+    }
 
     $actionMessage = 'importing manager sub-permission entitlements to HelloID'
     $groupedPermissions = $importedPermissions | Group-Object -Property department_code -AsHashTable
+    if ($null -eq $groupedPermissions) { $groupedPermissions = @{} }
 
     $importedSubPermissions = 0
     foreach ($importedPermission in $groupedPermissions.GetEnumerator()) {
@@ -109,8 +115,6 @@ try {
             PermissionReference      = @{
                 Reference = $permissionReference
             }
-            Description              = $permissionDisplayName
-            DisplayName              = $permissionDisplayName
             AccountReferences        = $null
             SubPermissionReference   = @{
                 Id = $importedPermission.Key

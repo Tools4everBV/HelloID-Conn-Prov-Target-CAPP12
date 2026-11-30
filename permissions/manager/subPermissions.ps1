@@ -95,7 +95,7 @@ try {
     $actionMessage = 'verifying if a CAPP12 account exists'
     Write-Information "Verifying if a CAPP12 account exists"
     $splatGetUserParams = @{
-        Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?code=$($actionContext.References.Account)"
+        Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?code=$([Uri]::EscapeDataString([string] $actionContext.References.Account))"
         Headers = $headers
         Method  = 'GET'
     }
@@ -121,8 +121,8 @@ try {
         }
     }
 
-    if (($actionContext.Operation -in @('grant', 'update')) -and ($desiredPermissions.Count -eq 0 )) {
-        throw "No departments found for which this person is a manager in person data. Grant/update permission should not be started for this person."
+    if (($actionContext.Operation -eq 'grant') -and ($desiredPermissions.Count -eq 0 )) {
+        throw "No departments found for which this person is a manager in person data. Grant permission should not be started for this person."
     }
 
     Write-Information ("Desired Permissions: {0}" -f ($desiredPermissions.Values | ConvertTo-Json))

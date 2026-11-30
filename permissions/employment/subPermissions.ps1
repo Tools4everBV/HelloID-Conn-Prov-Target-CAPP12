@@ -95,7 +95,7 @@ try {
 
     $actionMessage = 'verifying if a CAPP12 account exists'
     $splatGetUserParams = @{
-        Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?code=$($actionContext.References.Account)"
+        Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?code=$([Uri]::EscapeDataString([string] $actionContext.References.Account))"
         Headers = $headers
         Method  = 'GET'
     }
