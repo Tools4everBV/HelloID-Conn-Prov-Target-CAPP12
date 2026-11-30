@@ -91,11 +91,13 @@ try {
         Method  = 'GET'
     }
     $existingPositions = Invoke-RestMethod @getPositionsSplat | ConvertFrom-Csv -Delimiter ';'
+    $existingPositionsByCode = $existingPositions | Group-Object -Property code -AsHashTable -AsString
+    if ($null -eq $existingPositionsByCode) { $existingPositionsByCode = @{} }
     
     $actionMessage = 'processing position resources'
     foreach ($resource in $resourceContext.SourceData) {
         try {
-            $existingPosition = $existingPositions | Where-Object { $_.code -eq $resource.ExternalId }
+            $existingPosition = $existingPositionsByCode[[string] $resource.ExternalId]
             if ($existingPosition.Count -gt 1) {
                 Throw "Multiple existing positions found with code [$($resource.ExternalId)]."
             }

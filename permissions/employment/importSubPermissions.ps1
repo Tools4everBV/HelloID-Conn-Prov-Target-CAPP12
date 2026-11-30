@@ -8,7 +8,6 @@
 
 # Configure, must be the same as the values used in retrieve permissions
 $permissionReference = 'employment'
-$permissionDisplayName = 'Department employment'
 
 #region functions
 function Get-Capp12AuthorizationTokenAndCreateHeaders {
@@ -103,11 +102,8 @@ try {
     $actionMessage = 'filtering employment permissions'
 
     $importedPermissions = $unfilteredImportedPermissions | Where-Object {
-        # Keep when ends_on is empty or a date in the future
-        if ([string]::IsNullOrEmpty($_.ends_on))
-        { $true }
-        else
-        { [datetime]::Parse($_.ends_on) -gt [datetime]::Now }
+        # Keep when ends_on is empty, today or in the future (end date is inclusive)
+        [string]::IsNullOrEmpty($_.ends_on) -or [datetime]::Parse($_.ends_on) -ge [datetime]::Today
     }
 
     $splatImportDepartmentParams = @{
@@ -117,9 +113,12 @@ try {
     }
 
     $groupedPermissions = $importedPermissions | Group-Object -Property department_code -AsHashTable
+    if ($null -eq $groupedPermissions) { $groupedPermissions = @{} }
 
     $importedDepartmentsCsv = Invoke-RestMethod @splatImportDepartmentParams
     $importedDepartments = $importedDepartmentsCsv | ConvertFrom-Csv -Delimiter ';'
+    $importedDepartmentsByCode = $importedDepartments | Group-Object -Property code -AsHashTable -AsString
+    if ($null -eq $importedDepartmentsByCode) { $importedDepartmentsByCode = @{} }
 
     $actionMessage = 'importing employment sub-permission entitlements to HelloID'
     $importedSubPermissions = 0
@@ -128,13 +127,11 @@ try {
             PermissionReference      = @{
                 Reference = $permissionReference
             }
-            Description              = $permissionDisplayName
-            DisplayName              = $permissionDisplayName
             AccountReferences        = $null
             SubPermissionReference   = @{
                 Id = $importedPermission.Key
             }
-            SubPermissionDisplayName = "$(($importedDepartments | Where-Object { $_.code -eq $importedPermission.Key }).title) ($($importedPermission.Key))"
+            SubPermissionDisplayName = "$($importedDepartmentsByCode[$importedPermission.Key].title) ($($importedPermission.Key))"
         }
 
         # The code below splits a list of permission members into batches of 100

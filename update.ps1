@@ -87,7 +87,7 @@ try {
 
     $actionMessage = 'verifying if a CAPP12 account exists'
     $splatGetUserParams = @{
-        Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?code=$($actionContext.References.Account)"
+        Uri     = "$($actionContext.Configuration.BaseUrl)/api/v1/users?code=$([Uri]::EscapeDataString([string] $actionContext.References.Account))"
         Headers = $headers
         Method  = 'GET'
     }
@@ -97,7 +97,7 @@ try {
     }
     catch {
         # 404 Indicates that the account is not Found!
-        if (-not $_.Exception.Response.StatusCode -eq 404) {
+        if ($_.Exception.Response.StatusCode -ne 404) {
             throw $_
         }
     }
@@ -190,7 +190,7 @@ catch {
         $($ex.Exception.GetType().FullName -eq 'System.Net.WebException')) {
         $errorObj = Resolve-CAPP12Error -ErrorObject $ex
         $auditLogMessage = "Error $($actionMessage). Error: $($errorObj.FriendlyMessage)"
-        $warningMessage = "Error at Line [$($errorObj.ScriptLineNumber)]: $($errorObj.Line). Error: $($errorObj.ErrorDetails)"z 
+        $warningMessage = "Error at Line [$($errorObj.ScriptLineNumber)]: $($errorObj.Line). Error: $($errorObj.ErrorDetails)"
     }
     else {
         $auditLogMessage = "Error $($actionMessage). Error: $($ex.Exception.Message)"
